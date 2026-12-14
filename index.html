@@ -63,8 +63,13 @@ h2{font-size:clamp(27px,7vw,36px);font-weight:normal;color:#ffd9eb;margin:0 0 12
   </section>
   <div class="dots" aria-hidden="true"><i class="dot on"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
 </main>
+
+<!-- Inserisci qui il nome esatto del tuo file MP3 -->
+<audio id="bgMusic" src="tanti-auguri.mp3" preload="auto" playsinline></audio>
+
 <script>
-let page=0,audioCtx=null,playing=false,stopTimer=null;
+let page=0,playing=false;
+const audio=document.getElementById('bgMusic');
 
 function show(n){
   document.getElementById('p'+page).classList.remove('active');
@@ -74,94 +79,38 @@ function show(n){
   if(n===3) celebrate();
 }
 
-async function playBirthday(){
+audio.addEventListener('ended', ()=>{
+  playing=false;
+  const status=document.getElementById('musicStatus');
+  const button=document.querySelector('#p1 button[onclick="playBirthday()"]');
+  if(status) status.textContent='♡';
+  if(button) button.textContent='♫ Tanti auguri';
+});
+
+function playBirthday(){
   const status=document.getElementById('musicStatus');
   const button=document.querySelector('#p1 button[onclick="playBirthday()"]');
 
   if(playing){
-    if(stopTimer) clearTimeout(stopTimer);
-    if(audioCtx){
-      try { await audioCtx.close(); } catch(e) {}
-    }
-    audioCtx=null;
+    audio.pause();
+    audio.currentTime=0;
     playing=false;
     status.textContent='';
     if(button) button.textContent='♫ Tanti auguri';
     return;
   }
 
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC){
-    status.textContent='Audio non supportato da questo browser';
-    return;
-  }
-
-  try {
-    audioCtx=new AC();
-    // Su iPhone Safari il contesto va riattivato direttamente dopo il tocco.
-    if(audioCtx.state!=='running') await audioCtx.resume();
-
-    if(audioCtx.state!=='running'){
-      status.textContent='Tocca di nuovo per attivare l’audio';
-      await audioCtx.close();
-      audioCtx=null;
-      return;
-    }
-
+  audio.play().then(()=>{
     playing=true;
     status.textContent='♪ Buon compleanno ♡';
     if(button) button.textContent='■ Ferma musica';
-
-    const master=audioCtx.createGain();
-    master.gain.value=0.85;
-    master.connect(audioCtx.destination);
-
-    const notes=[392,392,440,392,523,494,392,392,440,392,587,523,
-                 392,392,784,659,523,494,440,698,698,659,523,587,523];
-    const lengths=[.32,.32,.64,.64,.64,.95,.32,.32,.64,.64,.64,.95,
-                   .32,.32,.64,.64,.64,.64,.95,.32,.32,.64,.64,.64,.95];
-
-    let t=audioCtx.currentTime+0.12;
-    notes.forEach((freq,i)=>{
-      const osc=audioCtx.createOscillator();
-      const gain=audioCtx.createGain();
-      osc.type='triangle';
-      osc.frequency.setValueAtTime(freq,t);
-
-      // Volume più alto e inviluppo dolce, ma udibile anche su speaker piccoli.
-      gain.gain.setValueAtTime(0.0001,t);
-      gain.gain.exponentialRampToValueAtTime(0.32,t+0.035);
-      gain.gain.setValueAtTime(0.32,t+lengths[i]*0.68);
-      gain.gain.exponentialRampToValueAtTime(0.0001,t+lengths[i]*0.92);
-
-      osc.connect(gain);
-      gain.connect(master);
-      osc.start(t);
-      osc.stop(t+lengths[i]);
-      t+=lengths[i]+0.07;
-    });
-
-    const duration=Math.max(0,(t-audioCtx.currentTime)*1000+250);
-    stopTimer=setTimeout(async ()=>{
-      if(audioCtx){
-        try { await audioCtx.close(); } catch(e) {}
-        audioCtx=null;
-      }
-      playing=false;
-      status.textContent='♡';
-      if(button) button.textContent='♫ Tanti auguri';
-    },duration);
-
-  } catch(err) {
+  }).catch(()=>{
     playing=false;
     status.textContent='Non riesco ad avviare l’audio. Riprova.';
-    if(audioCtx){
-      try { await audioCtx.close(); } catch(e) {}
-      audioCtx=null;
-    }
     if(button) button.textContent='♫ Tanti auguri';
-  }
+  });
 }
+
 function celebrate(){const chars=['♡','✦','✧','💗'];for(let i=0;i<34;i++){const e=document.createElement('span');e.className='spark';e.textContent=chars[Math.floor(Math.random()*chars.length)];e.style.left=Math.random()*100+'vw';e.style.fontSize=(14+Math.random()*18)+'px';e.style.animationDuration=(3+Math.random()*3)+'s';e.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),7000)}}
 </script>
 </body>
